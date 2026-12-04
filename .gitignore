@@ -1,1 +1,20 @@
+# Configuracion local con credenciales reales
 .env
+
+# Dependencias instalables
+/vendor/
+/node_modules/
+
+# Logs y temporales
+*.log
+*.swp
+*.bak
+
+# Editores
+.vscode/
+.idea/
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
