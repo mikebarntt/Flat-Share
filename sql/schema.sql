@@ -59,3 +59,45 @@ CREATE TABLE reparto (
   FOREIGN KEY (gastoId) REFERENCES gastos(gastoId) ON DELETE CASCADE,
   PRIMARY KEY (personaId, gastoId)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+create view saldos as
+WITH pagado AS (
+    SELECT g.pagadorId AS personaId,
+           SUM(g.importe) AS total
+    FROM gastos g
+    GROUP BY g.pagadorId
+),
+participado AS (
+    SELECT r.personaId,
+           SUM(r.parte_importe) AS total
+    FROM reparto r
+    GROUP BY r.personaId
+),
+enviado AS (
+    SELECT l.pagadorId AS personaId,
+           SUM(l.importe) AS total
+    FROM liquidaciones l
+    GROUP BY l.pagadorId
+),
+recibido AS (
+    SELECT l.receptorId AS personaId,
+           SUM(l.importe) AS total
+    FROM liquidaciones l
+    GROUP BY l.receptorId
+)
+SELECT p.personaId,
+       p.nombre,
+       COALESCE(pg.total, 0)  AS pagado,
+       COALESCE(pt.total, 0)  AS le_corresponde,
+       COALESCE(en.total, 0)  AS enviado,
+       COALESCE(rc.total, 0)  AS recibido,
+       COALESCE(pg.total, 0)
+       - COALESCE(pt.total, 0)
+       + COALESCE(en.total, 0)
+       - COALESCE(rc.total, 0) AS saldo
+FROM personas p
+LEFT JOIN pagado      pg ON pg.personaId = p.personaId
+LEFT JOIN participado pt ON pt.personaId = p.personaId
+LEFT JOIN enviado     en ON en.personaId = p.personaId
+LEFT JOIN recibido    rc ON rc.personaId = p.personaId
+ORDER BY saldo DESC;
